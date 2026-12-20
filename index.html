@@ -1,0 +1,2298 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B0B0C" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="VOID" />
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%230B0B0C'/%3E%3Ctext x='50' y='64' font-family='-apple-system,sans-serif' font-size='44' font-weight='700' fill='%23F5F5F7' text-anchor='middle'%3EV%3C/text%3E%3C/svg%3E" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='24' fill='%230B0B0C'/%3E%3Ctext x='50' y='64' font-family='-apple-system,sans-serif' font-size='44' font-weight='700' fill='%23F5F5F7' text-anchor='middle'%3EV%3C/text%3E%3C/svg%3E" />
+  <title>VOID</title>
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <style>
+    :root {
+      --bg-main: #0B0B0C;
+      --bg-surface: #18181B;
+      --text-primary: #F5F5F7;
+      --text-muted: #8E8E93;
+      --text-dim: #52525B;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+
+    * {
+      -webkit-tap-highlight-color: transparent;
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: #050506;
+      color: var(--text-primary);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      overscroll-behavior: none;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+    /* Responsive Mobile Shell */
+    .app-shell {
+      width: 100%;
+      height: 100dvh;
+      background-color: var(--bg-main);
+      position: relative;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+    }
+
+    @media (min-width: 500px) {
+      body {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        min-height: 100dvh;
+        padding: 16px;
+        background: radial-gradient(circle at 50% 0%, #151518 0%, #050506 70%);
+      }
+      .app-shell {
+        max-width: 430px;
+        height: min(860px, calc(100dvh - 32px));
+        border-radius: 38px;
+        border: 1px solid rgba(255, 255, 255, 0.08);
+        box-shadow: 0 32px 80px rgba(0, 0, 0, 0.85), 0 0 0 1px rgba(255, 255, 255, 0.03) inset;
+      }
+    }
+
+    /* Liquid Glass Surfaces */
+    .liquid-glass {
+      background: rgba(24, 24, 28, 0.68);
+      backdrop-filter: blur(24px) saturate(160%);
+      -webkit-backdrop-filter: blur(24px) saturate(160%);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-top-color: rgba(255, 255, 255, 0.14);
+      box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.14),
+        inset 0 -1px 0 rgba(255, 255, 255, 0.03),
+        0 14px 36px rgba(0, 0, 0, 0.55);
+    }
+
+    .liquid-pill-indicator {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.16) 0%, rgba(255, 255, 255, 0.06) 100%);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow:
+        inset 0 1px 1px rgba(255, 255, 255, 0.22),
+        0 4px 14px rgba(0, 0, 0, 0.25);
+      transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .pressable {
+      transition: transform 0.14s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.15s ease;
+      cursor: pointer;
+    }
+    .pressable:active {
+      transform: scale(0.95);
+    }
+
+    /* Fullscreen Player Overlay — strictly non-blocking when closed */
+    .player-overlay {
+      transform: translateY(100%);
+      visibility: hidden;
+      pointer-events: none;
+      transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0.4s;
+      will-change: transform;
+    }
+    .player-overlay.open {
+      transform: translateY(0);
+      visibility: visible;
+      pointer-events: auto;
+      transition: transform 0.4s cubic-bezier(0.22, 1, 0.36, 1), visibility 0s linear 0s;
+    }
+
+    /* Cover Art Scale */
+    .cover-art-stage {
+      transition: transform 0.45s cubic-bezier(0.34, 1.25, 0.64, 1), box-shadow 0.4s ease;
+      transform: scale(0.92);
+    }
+    .cover-art-stage.playing {
+      transform: scale(1);
+      box-shadow: 0 28px 64px rgba(0, 0, 0, 0.65);
+    }
+
+    /* SoundCloud Inline Widget Container (kept mounted in DOM, never display:none) */
+    .sc-widget-shell {
+      width: 100%;
+      max-height: 0;
+      opacity: 0;
+      overflow: hidden;
+      pointer-events: none;
+      border-radius: 14px;
+      margin-top: 0;
+      transition: max-height 0.3s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease, margin-top 0.25s ease;
+    }
+    .sc-widget-shell.expanded {
+      max-height: 180px;
+      opacity: 1;
+      pointer-events: auto;
+      background: #141417;
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      margin-top: 8px;
+    }
+
+    /* Bottom Sheet Modal — strictly non-blocking when closed */
+    .sheet-backdrop {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.26s ease, visibility 0s linear 0.26s;
+    }
+    .sheet-backdrop.open {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transition: opacity 0.26s ease, visibility 0s linear 0s;
+    }
+    .sheet-panel {
+      transform: translateY(100%);
+      transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .sheet-backdrop.open .sheet-panel {
+      transform: translateY(0);
+    }
+
+    /* Scrubber / Seek Bar */
+    .scrubber-container {
+      height: 26px;
+      display: flex;
+      align-items: center;
+      cursor: pointer;
+      touch-action: none;
+    }
+    .scrubber-track {
+      width: 100%;
+      height: 4px;
+      background: rgba(255, 255, 255, 0.14);
+      border-radius: 999px;
+      position: relative;
+      overflow: hidden;
+      transition: height 0.16s ease;
+    }
+    .scrubber-container:hover .scrubber-track,
+    .scrubber-container.dragging .scrubber-track {
+      height: 7px;
+    }
+    .scrubber-fill {
+      height: 100%;
+      background: #F5F5F7;
+      border-radius: 999px;
+      width: 0%;
+      position: relative;
+      z-index: 2;
+    }
+
+    @keyframes bufferPulse {
+      0% { transform: translateX(-100%); }
+      100% { transform: translateX(220%); }
+    }
+    .scrubber-buffer {
+      position: absolute;
+      inset: 0;
+      width: 45%;
+      background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.35), transparent);
+      animation: bufferPulse 1.2s infinite ease-in-out;
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      z-index: 1;
+    }
+    .scrubber-track.buffering .scrubber-buffer {
+      opacity: 1;
+    }
+
+    /* Toast Notification */
+    .toast-pill {
+      transform: translate(-50%, 16px);
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease, visibility 0s linear 0.26s;
+    }
+    .toast-pill.show {
+      transform: translate(-50%, 0);
+      opacity: 1;
+      visibility: visible;
+      transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease, visibility 0s linear 0s;
+    }
+
+    .ambient-glow {
+      transition: background 0.8s ease;
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Native HTML5 Audio Engine -->
+    <audio id="audio-engine" preload="metadata"></audio>
+
+    <!-- Hidden File Input for .json / .m3u Import -->
+    <input type="file" id="file-import-input" accept=".json,.m3u,.m3u8,application/json,audio/x-mpegurl" class="hidden" />
+
+    <!-- ==================== MAIN SCROLLABLE VIEWPORT ==================== -->
+    <main id="main-scroll" class="flex-1 overflow-y-auto no-scrollbar relative z-10" style="padding-top: var(--safe-top);">
+
+      <!-- TAB 1: LIBRARY -->
+      <section id="view-library" class="tab-view px-5 pt-6 pb-44">
+        <header class="flex items-center justify-between mb-4">
+          <h1 class="text-[26px] font-bold tracking-[0.06em] text-[#F5F5F7] select-none">VOID</h1>
+          <button id="btn-quick-import" type="button" class="pressable w-9 h-9 rounded-full bg-[#18181B] border border-white/[0.08] flex items-center justify-center text-[#F5F5F7] hover:bg-white/[0.1]" aria-label="Add">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"></line><line x1="5" y1="12" x2="19" y2="12"></line></svg>
+          </button>
+        </header>
+
+        <!-- Filter Pills -->
+        <div class="flex items-center gap-2 mb-5 overflow-x-auto no-scrollbar">
+          <button type="button" data-filter="all" class="filter-pill pressable px-4 py-1.5 rounded-full text-[13px] font-medium transition-colors whitespace-nowrap bg-[#F5F5F7] text-[#0B0B0C]" data-i18n="filterAll">Все</button>
+          <button type="button" data-filter="favorites" class="filter-pill pressable px-4 py-1.5 rounded-full text-[13px] font-medium transition-colors whitespace-nowrap bg-[#18181B] text-[#8E8E93]" data-i18n="filterFavorites">Любимые</button>
+          <button type="button" data-filter="recent" class="filter-pill pressable px-4 py-1.5 rounded-full text-[13px] font-medium transition-colors whitespace-nowrap bg-[#18181B] text-[#8E8E93]" data-i18n="filterRecent">Недавние</button>
+        </div>
+
+        <!-- Track List -->
+        <div id="library-track-list" class="space-y-1"></div>
+
+        <!-- Empty State -->
+        <div id="library-empty" class="hidden py-16 text-center">
+          <div class="w-12 h-12 rounded-2xl bg-[#18181B] border border-white/[0.06] flex items-center justify-center mx-auto mb-3 text-[#52525B]">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18V5l12-2v13"></path><circle cx="6" cy="18" r="3"></circle><circle cx="18" cy="16" r="3"></circle></svg>
+          </div>
+          <p id="library-empty-text" class="text-[14px] text-[#8E8E93]"></p>
+        </div>
+      </section>
+
+      <!-- TAB 2: IMPORTS -->
+      <section id="view-imports" class="tab-view hidden px-5 pt-6 pb-44">
+        <header class="mb-6">
+          <h2 class="text-[24px] font-bold tracking-tight text-[#F5F5F7]" data-i18n="importsTitle">Импорт</h2>
+          <p class="text-[13px] text-[#8E8E93] mt-1" data-i18n="importsSubtitle">Вставьте прямую ссылку, ссылку из SoundCloud или загрузите файл</p>
+        </header>
+
+        <!-- Smart Paste Box -->
+        <div class="p-4 rounded-2xl bg-[#18181B] border border-white/[0.07] space-y-3 mb-4">
+          <label for="smart-paste-input" class="block text-[12px] font-medium text-[#8E8E93]" data-i18n="smartPasteLabel">Ссылка или текст «Поделиться»</label>
+          <input id="smart-paste-input" type="text" autocomplete="off" class="w-full bg-[#0B0B0C] border border-white/[0.09] rounded-xl px-3.5 py-3 text-[14px] text-[#F5F5F7] placeholder-[#52525B] focus:outline-none focus:border-white/[0.25] transition-colors" data-i18n-placeholder="smartPastePlaceholder" placeholder="https://soundcloud.com/... или .mp3" />
+          <button id="btn-smart-continue" type="button" class="pressable w-full py-3 rounded-xl bg-[#F5F5F7] text-[#0B0B0C] text-[14px] font-semibold" data-i18n="addLinkBtn">Добавить ссылку</button>
+        </div>
+
+        <!-- Import File Card -->
+        <button id="btn-trigger-file-import" type="button" class="pressable w-full text-left p-4 rounded-2xl bg-[#18181B] border border-white/[0.07] hover:bg-[#1F1F23] transition-colors flex items-center justify-between gap-4">
+          <div class="flex items-center gap-3.5">
+            <div class="w-10 h-10 rounded-xl bg-white/[0.06] flex items-center justify-center text-[#F5F5F7] shrink-0">
+              <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="17 8 12 3 7 8"></polyline><line x1="12" y1="3" x2="12" y2="15"></line></svg>
+            </div>
+            <div>
+              <div class="text-[14.5px] font-semibold text-[#F5F5F7]" data-i18n="importFile">Загрузить файл</div>
+              <div class="text-[12px] text-[#8E8E93] mt-0.5" data-i18n="importFileDesc">Плейлисты .json, .m3u и .m3u8</div>
+            </div>
+          </div>
+          <svg class="text-[#52525B] shrink-0" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+        </button>
+
+        <!-- Subtle Backup Footer -->
+        <div class="mt-8 pt-5 border-t border-white/[0.06] flex items-center justify-between">
+          <span class="text-[12.5px] text-[#8E8E93]" data-i18n="backupHint">Резервная копия медиатеки</span>
+          <button id="btn-imports-export" type="button" class="pressable px-3.5 py-1.5 rounded-full bg-[#18181B] border border-white/[0.08] text-[12px] font-medium text-[#F5F5F7] hover:bg-white/[0.1]" data-i18n="exportJson">Экспорт JSON</button>
+        </div>
+      </section>
+
+      <!-- TAB 3: SEARCH -->
+      <section id="view-search" class="tab-view hidden px-5 pt-6 pb-44">
+        <header class="mb-5">
+          <h2 class="text-[24px] font-bold tracking-tight text-[#F5F5F7]" data-i18n="searchTitle">Поиск</h2>
+        </header>
+
+        <div class="relative mb-5">
+          <svg class="absolute left-3.5 top-1/2 -translate-y-1/2 text-[#8E8E93] pointer-events-none" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input id="search-input" type="text" autocomplete="off" class="w-full bg-[#18181B] border border-white/[0.08] rounded-2xl pl-10 pr-10 py-3 text-[14px] text-[#F5F5F7] placeholder-[#52525B] focus:outline-none focus:border-white/[0.22] transition-colors" data-i18n-placeholder="searchPlaceholder" placeholder="Треки или исполнители..." />
+          <button id="btn-clear-search" type="button" class="hidden absolute right-3 top-1/2 -translate-y-1/2 w-6 h-6 rounded-full bg-white/[0.08] flex items-center justify-center text-[#8E8E93] hover:text-[#F5F5F7]">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="6" x2="6" y2="18"></line><line x1="6" y1="6" x2="18" y2="18"></line></svg>
+          </button>
+        </div>
+
+        <div id="search-results-list" class="space-y-1"></div>
+        <div id="search-empty" class="hidden py-14 text-center text-[14px] text-[#8E8E93]"></div>
+      </section>
+
+      <!-- TAB 4: SETTINGS -->
+      <section id="view-settings" class="tab-view hidden px-5 pt-6 pb-44">
+        <header class="mb-6">
+          <h2 class="text-[24px] font-bold tracking-tight text-[#F5F5F7]" data-i18n="settingsTitle">Настройки</h2>
+        </header>
+
+        <div class="space-y-6">
+          <!-- Language Switcher -->
+          <div>
+            <div class="text-[11.5px] font-medium uppercase tracking-wider text-[#52525B] px-1 mb-2" data-i18n="settingsLangGroup">Язык</div>
+            <div class="p-1.5 rounded-2xl bg-[#18181B] border border-white/[0.07] grid grid-cols-2 gap-1.5">
+              <button type="button" data-lang="ru" class="lang-btn pressable py-2.5 rounded-xl text-[13.5px] font-medium transition-all">Русский</button>
+              <button type="button" data-lang="en" class="lang-btn pressable py-2.5 rounded-xl text-[13.5px] font-medium transition-all">English</button>
+            </div>
+          </div>
+
+          <!-- Library Data -->
+          <div>
+            <div class="text-[11.5px] font-medium uppercase tracking-wider text-[#52525B] px-1 mb-2" data-i18n="settingsDataGroup">Медиатека</div>
+            <div class="rounded-2xl bg-[#18181B] border border-white/[0.07] divide-y divide-white/[0.06] overflow-hidden">
+              <button id="btn-settings-export" type="button" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/[0.03] transition-colors">
+                <span class="text-[14px] text-[#F5F5F7]" data-i18n="exportJson">Экспорт JSON</span>
+                <svg class="text-[#52525B]" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+              </button>
+              <button id="btn-settings-reset-demo" type="button" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/[0.03] transition-colors">
+                <span class="text-[14px] text-[#F5F5F7]" data-i18n="resetDemo">Вернуть демо-треки</span>
+                <svg class="text-[#52525B]" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="1 4 1 10 7 10"></polyline><path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"></path></svg>
+              </button>
+              <button id="btn-settings-clear" type="button" class="w-full px-4 py-3.5 flex items-center justify-between text-left hover:bg-white/[0.03] transition-colors">
+                <span class="text-[14px] text-red-400" data-i18n="clearLibrary">Очистить медиатеку</span>
+                <svg class="text-red-400/70" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+              </button>
+            </div>
+          </div>
+
+          <!-- PWA / GitHub Pages Hint -->
+          <div class="p-4 rounded-2xl bg-[#18181B] border border-white/[0.07]">
+            <div class="text-[13px] font-medium text-[#F5F5F7] mb-1" data-i18n="pwaTitle">Установка на телефон</div>
+            <p class="text-[12px] leading-relaxed text-[#8E8E93]" data-i18n="pwaDesc">Откройте вашу ссылку GitHub Pages в браузере телефона и нажмите «На экран „Домой“» (iOS) или «Установить приложение» (Android).</p>
+          </div>
+        </div>
+
+        <footer class="mt-10 text-center text-[11.5px] tracking-wide text-[#52525B] select-none">
+          VOID · Minimalist Audio
+        </footer>
+      </section>
+    </main>
+
+    <!-- ==================== FLOATING LIQUID GLASS DOCK ==================== -->
+    <div class="fixed sm:absolute bottom-0 left-0 right-0 z-30 pointer-events-none px-4" style="padding-bottom: max(16px, var(--safe-bottom));">
+      <!-- Floating Mini-Player Pill -->
+      <div id="mini-player" class="hidden pointer-events-auto liquid-glass rounded-[22px] mb-2.5 overflow-hidden relative">
+        <div class="flex items-center justify-between px-2.5 py-2 gap-3">
+          <div id="mini-player-tap" class="flex items-center gap-3 min-w-0 flex-1 cursor-pointer">
+            <div id="mini-cover" class="w-10 h-10 rounded-[12px] overflow-hidden shrink-0 bg-[#18181B]"></div>
+            <div class="min-w-0 flex-1">
+              <div id="mini-title" class="text-[13.5px] font-semibold text-[#F5F5F7] truncate"></div>
+              <div id="mini-artist" class="text-[12px] text-[#8E8E93] truncate"></div>
+            </div>
+          </div>
+          <button id="mini-play-btn" type="button" class="pressable w-9 h-9 rounded-full bg-white/[0.1] flex items-center justify-center text-[#F5F5F7] shrink-0 hover:bg-white/[0.16]" aria-label="Play/Pause"></button>
+        </div>
+        <div class="h-[2px] w-full bg-white/[0.08]">
+          <div id="mini-progress-bar" class="h-full bg-[#F5F5F7] w-0 transition-[width] duration-150"></div>
+        </div>
+      </div>
+
+      <!-- Floating Liquid Glass Bottom Nav Capsule -->
+      <nav class="pointer-events-auto liquid-glass rounded-[32px] p-1.5 relative">
+        <div class="grid grid-cols-4 relative">
+          <div id="nav-pill" class="liquid-pill-indicator absolute top-0 bottom-0 left-0 w-1/4 rounded-[26px] pointer-events-none"></div>
+
+          <button type="button" data-tab="library" class="nav-btn relative z-10 flex flex-col items-center justify-center py-2 text-[#F5F5F7] transition-colors cursor-pointer">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>
+            <span class="text-[10px] font-medium mt-0.5 tracking-tight" data-i18n="tabLibrary">Медиатека</span>
+          </button>
+
+          <button type="button" data-tab="imports" class="nav-btn relative z-10 flex flex-col items-center justify-center py-2 text-[#8E8E93] transition-colors cursor-pointer">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path><polyline points="7 10 12 15 17 10"></polyline><line x1="12" y1="15" x2="12" y2="3"></line></svg>
+            <span class="text-[10px] font-medium mt-0.5 tracking-tight" data-i18n="tabImports">Импорт</span>
+          </button>
+
+          <button type="button" data-tab="search" class="nav-btn relative z-10 flex flex-col items-center justify-center py-2 text-[#8E8E93] transition-colors cursor-pointer">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+            <span class="text-[10px] font-medium mt-0.5 tracking-tight" data-i18n="tabSearch">Поиск</span>
+          </button>
+
+          <button type="button" data-tab="settings" class="nav-btn relative z-10 flex flex-col items-center justify-center py-2 text-[#8E8E93] transition-colors cursor-pointer">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1 0 2.83 2 2 0 0 1-2.83 0l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83 0 2 2 0 0 1 0-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>
+            <span class="text-[10px] font-medium mt-0.5 tracking-tight" data-i18n="tabSettings">Настройки</span>
+          </button>
+        </div>
+      </nav>
+    </div>
+
+    <!-- ==================== FULLSCREEN PLAYER OVERLAY ==================== -->
+    <div id="full-player" class="player-overlay fixed sm:absolute inset-0 z-40 bg-[#0B0B0C] flex flex-col justify-between overflow-y-auto no-scrollbar" style="padding-top: max(18px, var(--safe-top)); padding-bottom: max(22px, var(--safe-bottom));">
+      <!-- Subtle Ambient Glow (15-20% opacity) -->
+      <div id="player-ambient" class="ambient-glow absolute inset-0 pointer-events-none"></div>
+
+      <!-- Top Bar -->
+      <div class="relative z-10 flex items-center justify-between px-5 pt-1 shrink-0">
+        <button id="btn-close-player" type="button" class="pressable w-9 h-9 rounded-full flex items-center justify-center text-[#8E8E93] hover:text-[#F5F5F7]" aria-label="Close">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+        </button>
+        <span id="player-source-label" class="text-[11px] font-semibold uppercase tracking-[0.12em] text-[#8E8E93]">VOID</span>
+        <button id="btn-player-more" type="button" class="pressable w-9 h-9 rounded-full flex items-center justify-center text-[#8E8E93] hover:text-[#F5F5F7]" aria-label="Options">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg>
+        </button>
+      </div>
+
+      <!-- Cover Art Stage -->
+      <div class="relative z-10 flex-1 flex items-center justify-center px-8 py-3 min-h-[200px]">
+        <div id="full-cover-stage" class="cover-art-stage w-full max-w-[280px] aspect-square rounded-[20px] overflow-hidden bg-[#18181B] border border-white/[0.06]"></div>
+      </div>
+
+      <!-- Info + Controls + Inline SC Fallback -->
+      <div class="relative z-10 px-7 space-y-4 shrink-0">
+        <div class="flex items-center justify-between gap-4">
+          <div class="min-w-0 flex-1">
+            <h2 id="full-title" class="text-[21px] font-bold text-[#F5F5F7] truncate tracking-tight"></h2>
+            <p id="full-artist" class="text-[14.5px] text-[#8E8E93] truncate mt-0.5"></p>
+          </div>
+          <button id="btn-full-fav" type="button" class="pressable w-10 h-10 rounded-full flex items-center justify-center text-[#8E8E93] hover:text-[#F5F5F7] shrink-0" aria-label="Favorite"></button>
+        </div>
+
+        <!-- Scrubber -->
+        <div>
+          <div id="scrubber" class="scrubber-container">
+            <div id="scrubber-track" class="scrubber-track">
+              <div class="scrubber-buffer"></div>
+              <div id="scrubber-fill" class="scrubber-fill"></div>
+            </div>
+          </div>
+          <div class="flex items-center justify-between text-[11.5px] font-medium text-[#8E8E93] tabular-nums mt-0.5">
+            <span id="time-current">0:00</span>
+            <span id="time-total">0:00</span>
+          </div>
+        </div>
+
+        <!-- Transport Controls -->
+        <div class="flex items-center justify-between pt-1">
+          <button id="btn-shuffle" type="button" class="pressable w-10 h-10 flex items-center justify-center text-[#52525B] hover:text-[#F5F5F7] transition-colors" aria-label="Shuffle">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"></polyline><line x1="4" y1="20" x2="21" y2="3"></line><polyline points="21 16 21 21 16 21"></polyline><line x1="15" y1="15" x2="21" y2="21"></line><line x1="4" y1="4" x2="9" y2="9"></line></svg>
+          </button>
+
+          <button id="btn-prev" type="button" class="pressable w-12 h-12 flex items-center justify-center text-[#F5F5F7]" aria-label="Previous">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+          </button>
+
+          <button id="btn-full-play" type="button" class="pressable w-16 h-16 rounded-full bg-[#F5F5F7] text-[#0B0B0C] flex items-center justify-center shadow-[0_8px_28px_rgba(255,255,255,0.16)]" aria-label="Play/Pause"></button>
+
+          <button id="btn-next" type="button" class="pressable w-12 h-12 flex items-center justify-center text-[#F5F5F7]" aria-label="Next">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+          </button>
+
+          <button id="btn-repeat" type="button" class="pressable w-10 h-10 flex items-center justify-center text-[#52525B] hover:text-[#F5F5F7] transition-colors relative" aria-label="Repeat">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="17 1 21 5 17 9"></polyline><path d="M3 11V9a4 4 0 0 1 4-4h14"></path><polyline points="7 23 3 19 7 15"></polyline><path d="M21 13v2a4 4 0 0 1-4 4H3"></path></svg>
+            <span id="repeat-one-dot" class="hidden absolute -bottom-0.5 text-[9px] font-bold text-[#F5F5F7]">1</span>
+          </button>
+        </div>
+
+        <!-- Collapsible Dark SoundCloud Mini-Widget Container (Mounted in DOM) -->
+        <div id="sc-widget-shell" class="sc-widget-shell"></div>
+
+        <!-- Bottom Utility Row -->
+        <div class="flex items-center justify-around pt-3 border-t border-white/[0.06]">
+          <button id="btn-open-queue" type="button" class="pressable flex flex-col items-center gap-1 text-[#8E8E93] hover:text-[#F5F5F7] transition-colors">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line><line x1="3" y1="12" x2="3.01" y2="12"></line><line x1="3" y1="18" x2="3.01" y2="18"></line></svg>
+            <span class="text-[10.5px] font-medium" data-i18n="upNext">Очередь</span>
+          </button>
+
+          <button id="btn-toggle-sc-widget" type="button" class="hidden pressable flex flex-col items-center gap-1 text-[#8E8E93] hover:text-[#F5F5F7] transition-colors">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="3"></rect><polygon points="10 9 15 12 10 15 10 9"></polygon></svg>
+            <span class="text-[10.5px] font-medium" data-i18n="scPlayer">SC Плеер</span>
+          </button>
+
+          <a id="btn-open-source" href="#" target="_blank" rel="noopener noreferrer" class="pressable flex flex-col items-center gap-1 text-[#8E8E93] hover:text-[#F5F5F7] transition-colors">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+            <span class="text-[10.5px] font-medium" data-i18n="sourceLink">Источник</span>
+          </a>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== REUSABLE BOTTOM SHEET MODAL ==================== -->
+    <div id="sheet-backdrop" class="sheet-backdrop fixed sm:absolute inset-0 z-50 bg-black/65 backdrop-blur-sm flex items-end">
+      <div id="sheet-panel" class="sheet-panel w-full bg-[#18181B] border-t border-white/[0.1] rounded-t-[28px] max-h-[85%] flex flex-col overflow-hidden" style="padding-bottom: max(20px, var(--safe-bottom));">
+        <div class="w-10 h-1 rounded-full bg-white/20 mx-auto mt-3 mb-2 shrink-0"></div>
+        <div id="sheet-content" class="px-5 pb-2 overflow-y-auto no-scrollbar"></div>
+      </div>
+    </div>
+
+    <!-- ==================== TOAST NOTIFICATION ==================== -->
+    <div id="toast" class="toast-pill fixed sm:absolute bottom-28 left-1/2 z-[60] max-w-[90%] px-4 py-2.5 rounded-full liquid-glass text-[12.5px] font-medium text-[#F5F5F7] text-center whitespace-nowrap truncate"></div>
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      try {
+        'use strict';
+
+        /* ============================================================
+           1. I18N (RU / EN)
+        ============================================================ */
+        const I18N = {
+          ru: {
+            tabLibrary: 'Медиатека',
+            tabImports: 'Импорт',
+            tabSearch: 'Поиск',
+            tabSettings: 'Настройки',
+            filterAll: 'Все',
+            filterFavorites: 'Любимые',
+            filterRecent: 'Недавние',
+            importsTitle: 'Импорт',
+            importsSubtitle: 'Вставьте прямую ссылку, ссылку из SoundCloud или загрузите файл',
+            smartPasteLabel: 'Ссылка или текст «Поделиться»',
+            smartPastePlaceholder: 'https://soundcloud.com/... или .mp3',
+            addLinkBtn: 'Добавить ссылку',
+            importFile: 'Загрузить файл',
+            importFileDesc: 'Плейлисты .json, .m3u и .m3u8',
+            backupHint: 'Резервная копия медиатеки',
+            exportJson: 'Экспорт JSON',
+            searchTitle: 'Поиск',
+            searchPlaceholder: 'Треки или исполнители...',
+            settingsTitle: 'Настройки',
+            settingsLangGroup: 'Язык',
+            settingsDataGroup: 'Медиатека',
+            pwaTitle: 'Установка на телефон',
+            pwaDesc: 'Откройте вашу ссылку GitHub Pages в браузере телефона и нажмите «На экран „Домой“» (iOS) или «Установить приложение» (Android).',
+            resetDemo: 'Вернуть демо-треки',
+            clearLibrary: 'Очистить медиатеку',
+            upNext: 'Очередь',
+            scPlayer: 'SC Плеер',
+            sourceLink: 'Источник',
+            sourceLibrary: 'ИЗ МЕДИАТЕКИ',
+            sourceFavorites: 'ИЗ ЛЮБИМЫХ',
+            sourceRecent: 'НЕДАВНИЕ',
+            emptyAll: 'Медиатека пуста. Добавьте треки во вкладке «Импорт».',
+            emptyFavorites: 'Пока нет любимых треков.',
+            emptyRecent: 'История прослушиваний пока пуста.',
+            emptySearch: 'Ничего не найдено.',
+            searchPrompt: 'Введите название трека или имя исполнителя.',
+            playNext: 'Включить следующим',
+            addToFav: 'В любимые',
+            removeFromFav: 'Убрать из любимых',
+            editTrack: 'Редактировать ссылку',
+            deleteTrack: 'Удалить трек',
+            addTrackTitle: 'Добавить трек',
+            editTrackTitle: 'Редактировать трек',
+            urlLabel: 'Ссылка на аудио или SoundCloud',
+            titleLabel: 'Название трека',
+            artistLabel: 'Исполнитель',
+            coverLabel: 'Обложка (необязательно)',
+            shortLinkTitle: 'Короткая ссылка SoundCloud',
+            shortLinkDesc: 'Ссылки on.soundcloud.com нужно сначала открыть в браузере и скопировать полный адрес вида soundcloud.com/...',
+            openLinkBtn: 'Открыть ссылку',
+            oembedLoading: 'Подтягиваем данные из SoundCloud...',
+            oembedLoaded: 'Данные заполнены автоматически',
+            add: 'Добавить',
+            save: 'Сохранить',
+            cancel: 'Отмена',
+            confirmBtn: 'Подтвердить',
+            queueTitle: 'Далее в очереди',
+            queueManual: 'Добавлено вручную',
+            queueUpcoming: 'Далее из списка',
+            queueEmpty: 'Очередь пуста',
+            confirmClearTitle: 'Очистить медиатеку?',
+            confirmClearDesc: 'Все треки будут удалены с этого устройства.',
+            toastAddedNext: 'Добавлено в очередь',
+            toastTrackAdded: 'Трек добавлен',
+            toastTrackUpdated: 'Трек обновлён',
+            toastTrackDeleted: 'Трек удалён',
+            toastImported: (n) => `Импортировано треков: ${n}`,
+            toastImportError: 'Не удалось прочитать файл',
+            toastExported: 'Файл tracks.json сохранён',
+            toastBrokenSkip: 'Ссылка недоступна, переходим к следующему',
+            toastBrokenStop: 'Ссылка недоступна',
+            toastScBlocked: 'Браузер заблокировал автозапуск или нужен VPN — нажмите Play в SC Плеере',
+            toastResetDemo: 'Демо-треки восстановлены',
+            toastCleared: 'Медиатека очищена',
+            unknownArtist: 'Неизвестный исполнитель',
+          },
+          en: {
+            tabLibrary: 'Library',
+            tabImports: 'Imports',
+            tabSearch: 'Search',
+            tabSettings: 'Settings',
+            filterAll: 'All',
+            filterFavorites: 'Favorites',
+            filterRecent: 'Recent',
+            importsTitle: 'Imports',
+            importsSubtitle: 'Paste a direct audio URL, SoundCloud link, or import a file',
+            smartPasteLabel: 'Link or Share Text',
+            smartPastePlaceholder: 'https://soundcloud.com/... or .mp3',
+            addLinkBtn: 'Add Link',
+            importFile: 'Import File',
+            importFileDesc: 'Load .json, .m3u, or .m3u8 playlists',
+            backupHint: 'Library backup',
+            exportJson: 'Export JSON',
+            searchTitle: 'Search',
+            searchPlaceholder: 'Tracks or artists...',
+            settingsTitle: 'Settings',
+            settingsLangGroup: 'Language',
+            settingsDataGroup: 'Library',
+            pwaTitle: 'Install on Phone',
+            pwaDesc: 'Open your GitHub Pages URL in your mobile browser and tap "Add to Home Screen" (iOS) or "Install App" (Android).',
+            resetDemo: 'Reset demo library',
+            clearLibrary: 'Clear all tracks',
+            upNext: 'Up Next',
+            scPlayer: 'SC Player',
+            sourceLink: 'Source',
+            sourceLibrary: 'PLAYING FROM LIBRARY',
+            sourceFavorites: 'PLAYING FROM FAVORITES',
+            sourceRecent: 'RECENTLY PLAYED',
+            emptyAll: 'Your library is empty. Add tracks in Imports.',
+            emptyFavorites: 'No favorite tracks yet.',
+            emptyRecent: 'No recently played tracks yet.',
+            emptySearch: 'No matching tracks found.',
+            searchPrompt: 'Type a track title or artist name.',
+            playNext: 'Play Next',
+            addToFav: 'Add to Favorites',
+            removeFromFav: 'Remove from Favorites',
+            editTrack: 'Edit Link',
+            deleteTrack: 'Delete Track',
+            addTrackTitle: 'Add Track',
+            editTrackTitle: 'Edit Track',
+            urlLabel: 'Audio or SoundCloud URL',
+            titleLabel: 'Track Title',
+            artistLabel: 'Artist',
+            coverLabel: 'Cover URL (optional)',
+            shortLinkTitle: 'Short SoundCloud link',
+            shortLinkDesc: 'Mobile on.soundcloud.com links must be opened in a browser first to copy the full soundcloud.com/... URL.',
+            openLinkBtn: 'Open Link',
+            oembedLoading: 'Fetching SoundCloud info...',
+            oembedLoaded: 'Auto-filled from SoundCloud',
+            add: 'Add',
+            save: 'Save',
+            cancel: 'Cancel',
+            confirmBtn: 'Confirm',
+            queueTitle: 'Up Next',
+            queueManual: 'Queued Next',
+            queueUpcoming: 'Playing Next',
+            queueEmpty: 'Queue is empty',
+            confirmClearTitle: 'Clear all tracks?',
+            confirmClearDesc: 'All tracks will be removed from this device.',
+            toastAddedNext: 'Added to Up Next',
+            toastTrackAdded: 'Track added',
+            toastTrackUpdated: 'Track updated',
+            toastTrackDeleted: 'Track removed',
+            toastImported: (n) => `Imported ${n} tracks`,
+            toastImportError: 'Could not parse file',
+            toastExported: 'tracks.json downloaded',
+            toastBrokenSkip: 'Link unavailable, skipping to next',
+            toastBrokenStop: 'Link unavailable',
+            toastScBlocked: 'Autoplay blocked or VPN needed — tap Play in SC Player',
+            toastResetDemo: 'Demo library restored',
+            toastCleared: 'Library cleared',
+            unknownArtist: 'Unknown Artist',
+          },
+        };
+
+        /* ============================================================
+           2. PROCEDURAL DEMO TRACKS (100% OFFLINE WAV BLOBS)
+        ============================================================ */
+        const demoBlobCache = {};
+
+        function generateAmbientWavUrl(seed) {
+          if (demoBlobCache[seed]) return demoBlobCache[seed];
+          const sampleRate = 22050;
+          const duration = 18; // seconds
+          const numSamples = sampleRate * duration;
+          const buffer = new ArrayBuffer(44 + numSamples * 2);
+          const view = new DataView(buffer);
+
+          const writeStr = (offset, str) => {
+            for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i));
+          };
+
+          writeStr(0, 'RIFF');
+          view.setUint32(4, 36 + numSamples * 2, true);
+          writeStr(8, 'WAVE');
+          writeStr(12, 'fmt ');
+          view.setUint32(16, 16, true);
+          view.setUint16(20, 1, true);
+          view.setUint16(22, 1, true);
+          view.setUint32(24, sampleRate, true);
+          view.setUint32(28, sampleRate * 2, true);
+          view.setUint16(32, 2, true);
+          view.setUint16(34, 16, true);
+          writeStr(36, 'data');
+          view.setUint32(40, numSamples * 2, true);
+
+          const chords = seed === 1
+            ? [[110, 164.81, 220, 261.63], [98, 146.83, 196, 246.94], [87.31, 130.81, 174.61, 220]]
+            : seed === 2
+              ? [[130.81, 196, 246.94, 329.63], [110, 164.81, 220, 293.66], [98, 146.83, 196, 261.63]]
+              : [[82.41, 123.47, 164.81, 246.94], [98, 146.83, 196, 293.66], [110, 164.81, 220, 329.63]];
+
+          for (let i = 0; i < numSamples; i++) {
+            const t = i / sampleRate;
+            const chordIdx = Math.floor(t / 6) % chords.length;
+            const chord = chords[chordIdx];
+            const localT = t % 6;
+
+            // Smooth pad envelope
+            const padEnv = Math.min(1, localT / 1.2) * Math.min(1, (6 - localT) / 1.2);
+            let sample = 0;
+            for (let c = 0; c < chord.length; c++) {
+              const freq = chord[c];
+              sample += Math.sin(2 * Math.PI * freq * t) * (0.14 / (c * 0.35 + 1));
+            }
+            sample *= padEnv;
+
+            // Subtle lo-fi pulse / pluck
+            const beatT = t % 0.75;
+            const pluckEnv = Math.exp(-beatT * 7.5);
+            const arpFreq = chord[Math.floor(t / 0.75) % chord.length] * 2;
+            sample += Math.sin(2 * Math.PI * arpFreq * t) * pluckEnv * 0.14;
+
+            // Global fade in/out
+            const fade = Math.min(1, t / 0.6) * Math.min(1, (duration - t) / 0.8);
+            const val = Math.max(-1, Math.min(1, sample * fade * 0.85));
+            view.setInt16(44 + i * 2, val * 32767, true);
+          }
+
+          const url = URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }));
+          demoBlobCache[seed] = url;
+          return url;
+        }
+
+        const DEMO_TRACKS = [
+          {
+            id: 'demo-1',
+            title: 'Concrete Echoes',
+            artist: 'Klangwerk',
+            cover: '',
+            url: 'void://demo/1',
+            duration: 18,
+            favorite: true,
+            broken: false,
+            lastPlayed: 0,
+          },
+          {
+            id: 'demo-2',
+            title: 'Afterhours 04',
+            artist: 'Monolith',
+            cover: '',
+            url: 'void://demo/2',
+            duration: 18,
+            favorite: false,
+            broken: false,
+            lastPlayed: 0,
+          },
+          {
+            id: 'demo-3',
+            title: 'Velvet Static',
+            artist: 'Sora & Vex',
+            cover: '',
+            url: 'void://demo/3',
+            duration: 18,
+            favorite: true,
+            broken: false,
+            lastPlayed: 0,
+          },
+        ];
+
+        function resolvePlayableUrl(url) {
+          if (url === 'void://demo/1') return generateAmbientWavUrl(1);
+          if (url === 'void://demo/2') return generateAmbientWavUrl(2);
+          if (url === 'void://demo/3') return generateAmbientWavUrl(3);
+          return url;
+        }
+
+        const DARK_PALETTES = [
+          { bg: 'linear-gradient(135deg, #22232B 0%, #0E0F12 100%)', glow: 'rgba(135, 145, 180, 0.17)' },
+          { bg: 'linear-gradient(135deg, #262024 0%, #100D0F 100%)', glow: 'rgba(170, 125, 140, 0.17)' },
+          { bg: 'linear-gradient(135deg, #1C2523 0%, #0D1110 100%)', glow: 'rgba(115, 160, 150, 0.16)' },
+          { bg: 'linear-gradient(135deg, #27231C 0%, #11100C 100%)', glow: 'rgba(175, 155, 115, 0.16)' },
+          { bg: 'linear-gradient(135deg, #222226 0%, #0D0D0F 100%)', glow: 'rgba(150, 150, 165, 0.16)' },
+        ];
+
+        function hashStr(s) {
+          let h = 0;
+          for (let i = 0; i < s.length; i++) {
+            h = ((h << 5) - h) + s.charCodeAt(i);
+            h |= 0;
+          }
+          return Math.abs(h);
+        }
+
+        function getTrackPalette(track) {
+          return DARK_PALETTES[hashStr((track.title || '') + (track.artist || '')) % DARK_PALETTES.length];
+        }
+
+        function getInitials(artist) {
+          const clean = (artist || 'V').trim();
+          const parts = clean.split(/\s+/).filter(Boolean);
+          if (parts.length >= 2) return (parts[0][0] + parts[1][0]).toUpperCase();
+          return clean.slice(0, 2).toUpperCase();
+        }
+
+        function escapeHtml(str) {
+          return String(str || '')
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+        }
+
+        function renderCoverHTML(track, textSizeClass = 'text-sm') {
+          const palette = getTrackPalette(track);
+          const initials = escapeHtml(getInitials(track.artist));
+          const fallback = `
+            <div class="w-full h-full flex items-center justify-center select-none relative overflow-hidden font-semibold tracking-wider text-white/75 ${textSizeClass}" style="background:${palette.bg};">
+              <svg class="absolute inset-0 w-full h-full opacity-[0.07] pointer-events-none" viewBox="0 0 100 100" preserveAspectRatio="none">
+                <circle cx="80" cy="20" r="42" fill="none" stroke="white" stroke-width="0.8"/>
+                <circle cx="20" cy="85" r="34" fill="none" stroke="white" stroke-width="0.6"/>
+              </svg>
+              <span class="relative z-10">${initials}</span>
+            </div>`;
+          if (!track.cover) return fallback;
+
+          return `
+            <div class="w-full h-full relative" style="background:${palette.bg};">
+              <img src="${escapeHtml(track.cover)}" alt="" loading="lazy" class="w-full h-full object-cover"
+                onerror="this.style.display='none';this.nextElementSibling.style.display='flex';" />
+              <div class="hidden absolute inset-0 items-center justify-center select-none font-semibold tracking-wider text-white/75 ${textSizeClass}" style="background:${palette.bg};">${initials}</div>
+            </div>`;
+        }
+
+        /* ============================================================
+           3. URL NORMALIZATION & SMART PASTE
+        ============================================================ */
+        function isShortSoundCloudUrl(url) {
+          return /^https?:\/\/(www\.)?on\.soundcloud\.com\//i.test((url || '').trim());
+        }
+
+        function isSoundCloudUrl(url) {
+          return /^https?:\/\/(www\.|m\.)?soundcloud\.com\//i.test((url || '').trim());
+        }
+
+        function normalizeSoundCloudUrl(url) {
+          const raw = (url || '').trim();
+          if (!isSoundCloudUrl(raw)) return raw;
+          try {
+            const u = new URL(raw);
+            u.protocol = 'https:';
+            u.hostname = 'soundcloud.com';
+            u.search = '';
+            u.hash = '';
+            return u.toString().replace(/\/+$/, '');
+          } catch (e) {
+            return raw.split('?')[0].split('#')[0].replace(/\/\/(m\.|www\.)soundcloud\.com/i, '//soundcloud.com');
+          }
+        }
+
+        function extractSmartPaste(rawText) {
+          const text = (rawText || '').trim();
+          const urlMatch = text.match(/https?:\/\/[^\s]+/i);
+          const rawUrl = urlMatch ? urlMatch[0].replace(/[),.;]+$/, '') : '';
+          let parsedTitle = '';
+          let parsedArtist = '';
+
+          const scShare = text.match(/Listen to\s+(.+?)\s+by\s+(.+?)\s+on\s+#SoundCloud/i);
+          if (scShare) {
+            parsedTitle = scShare[1].trim();
+            parsedArtist = scShare[2].trim();
+          }
+
+          return {
+            url: isSoundCloudUrl(rawUrl) ? normalizeSoundCloudUrl(rawUrl) : rawUrl,
+            title: parsedTitle,
+            artist: parsedArtist,
+          };
+        }
+
+        /* ============================================================
+           4. STATE & PERSISTENCE (WITH STARTUP URL NORMALIZATION)
+        ============================================================ */
+        const STORAGE_KEY = 'void_app_state_v3';
+
+        const state = {
+          lang: 'ru',
+          activeTab: 'library',
+          filter: 'all',
+          tracks: [],
+          currentTrackId: null,
+          isPlaying: false,
+          isBuffering: false,
+          shuffle: false,
+          repeat: 'off',
+          manualQueue: [],
+          brokenSkipCount: 0,
+          scWidgetExpanded: false,
+        };
+
+        function loadState() {
+          try {
+            const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('void_app_state_v2');
+            if (raw) {
+              const parsed = JSON.parse(raw);
+              state.lang = parsed.lang === 'en' ? 'en' : 'ru';
+              state.tracks = Array.isArray(parsed.tracks)
+                ? parsed.tracks.map((tr) => ({
+                    ...tr,
+                    url: isSoundCloudUrl(tr.url) ? normalizeSoundCloudUrl(tr.url) : tr.url,
+                    broken: false,
+                  }))
+                : DEMO_TRACKS.map((tr) => ({ ...tr }));
+              state.currentTrackId = parsed.currentTrackId || (state.tracks[0]?.id ?? null);
+              state.shuffle = !!parsed.shuffle;
+              state.repeat = ['off', 'all', 'one'].includes(parsed.repeat) ? parsed.repeat : 'off';
+              saveState();
+            } else {
+              state.tracks = DEMO_TRACKS.map((tr) => ({ ...tr }));
+              state.currentTrackId = state.tracks[0].id;
+            }
+          } catch (e) {
+            state.tracks = DEMO_TRACKS.map((tr) => ({ ...tr }));
+            state.currentTrackId = state.tracks[0].id;
+          }
+        }
+
+        function saveState() {
+          try {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify({
+              lang: state.lang,
+              tracks: state.tracks,
+              currentTrackId: state.currentTrackId,
+              shuffle: state.shuffle,
+              repeat: state.repeat,
+            }));
+          } catch (e) {
+            // Ignore storage quota errors
+          }
+        }
+
+        /* ============================================================
+           5. DOM HELPERS & ICONS
+        ============================================================ */
+        const $ = (id) => document.getElementById(id);
+        const audio = $('audio-engine');
+
+        function t(key, ...args) {
+          const val = I18N[state.lang][key];
+          return typeof val === 'function' ? val(...args) : (val || key);
+        }
+
+        function formatTime(sec) {
+          if (!isFinite(sec) || sec < 0) return '0:00';
+          const m = Math.floor(sec / 60);
+          const s = Math.floor(sec % 60);
+          return `${m}:${s < 10 ? '0' : ''}${s}`;
+        }
+
+        let toastTimer = null;
+        function showToast(msg) {
+          const el = $('toast');
+          el.textContent = msg;
+          el.classList.add('show');
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+        }
+
+        const PLAY_SM = `<svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" style="margin-left:1px;"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>`;
+        const PAUSE_SM = `<svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>`;
+        const PLAY_LG = `<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" style="margin-left:2px;"><polygon points="6 4 20 12 6 20 6 4"></polygon></svg>`;
+        const PAUSE_LG = `<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor"><rect x="6" y="4" width="4" height="16" rx="1"></rect><rect x="14" y="4" width="4" height="16" rx="1"></rect></svg>`;
+
+        /* ============================================================
+           6. DUAL AUDIO ENGINE (HTML5 + SOUNDCLOUD WIDGET API)
+        ============================================================ */
+        let activeEngine = 'html5'; // 'html5' | 'soundcloud'
+        let scWidget = null;
+        let scApiPromise = null;
+        let scLoadedUrl = '';
+        let scDurationSec = 0;
+        let scCurrentSec = 0;
+        let scStartGuardTimer = null;
+        let isDraggingScrubber = false;
+        let scPendingZeroReset = false;
+        let lastLoadedTrackId = null;
+
+        function resetProgressUI() {
+          scCurrentSec = 0;
+          $('scrubber-fill').style.width = '0%';
+          $('mini-progress-bar').style.width = '0%';
+          $('time-current').textContent = '0:00';
+        }
+
+        function buildScEmbedUrl(cleanTrackUrl, autoPlay = true) {
+          return `https://w.soundcloud.com/player/?url=${encodeURIComponent(cleanTrackUrl)}&auto_play=${autoPlay ? 'true' : 'false'}&visual=false&color=%23ffffff&hide_related=true&show_comments=false&show_user=true&show_reposts=false&show_teaser=false`;
+        }
+
+        function setScWidgetExpanded(expanded) {
+          state.scWidgetExpanded = expanded;
+          $('sc-widget-shell').classList.toggle('expanded', expanded);
+          $('btn-toggle-sc-widget').classList.toggle('text-[#F5F5F7]', expanded);
+          $('btn-toggle-sc-widget').classList.toggle('text-[#8E8E93]', !expanded);
+        }
+
+        function clearScStartGuard() {
+          if (scStartGuardTimer) {
+            clearTimeout(scStartGuardTimer);
+            scStartGuardTimer = null;
+          }
+        }
+
+        function startScAutoplayGuard(trackId) {
+          clearScStartGuard();
+          scStartGuardTimer = setTimeout(() => {
+            if (activeEngine === 'soundcloud' && state.currentTrackId === trackId && !state.isPlaying) {
+              state.isBuffering = false;
+              updateBufferingUI();
+              $('full-player').classList.add('open');
+              setScWidgetExpanded(true);
+              showToast(t('toastScBlocked'));
+            }
+          }, 3500);
+        }
+
+        // Lazy-load SoundCloud Widget API with 6s timeout
+        function ensureSoundCloudWidget(initialCleanUrl) {
+          if (scWidget) return Promise.resolve(scWidget);
+          if (scApiPromise) return scApiPromise;
+
+          scApiPromise = new Promise((resolve, reject) => {
+            let settled = false;
+            const timer = setTimeout(() => {
+              if (!settled) {
+                settled = true;
+                scApiPromise = null;
+                reject(new Error('SC_TIMEOUT'));
+              }
+            }, 6000);
+
+            function mountAndBind() {
+              try {
+                const shell = $('sc-widget-shell');
+                let iframe = document.getElementById('sc-widget-iframe');
+                if (!iframe) {
+                  iframe = document.createElement('iframe');
+                  iframe.id = 'sc-widget-iframe';
+                  iframe.width = '100%';
+                  iframe.height = '166';
+                  iframe.scrolling = 'no';
+                  iframe.frameBorder = 'no';
+                  iframe.allow = 'autoplay; encrypted-media';
+                  iframe.src = buildScEmbedUrl(initialCleanUrl, true);
+                  scLoadedUrl = initialCleanUrl;
+                  shell.innerHTML = '';
+                  shell.appendChild(iframe);
+                }
+
+                const widget = window.SC.Widget(iframe);
+                widget.bind(window.SC.Widget.Events.READY, () => {
+                  if (settled) return;
+                  settled = true;
+                  clearTimeout(timer);
+                  scWidget = widget;
+                  bindSoundCloudEvents(widget);
+                  resolve(widget);
+                });
+              } catch (err) {
+                if (!settled) {
+                  settled = true;
+                  clearTimeout(timer);
+                  scApiPromise = null;
+                  reject(err);
+                }
+              }
+            }
+
+            if (window.SC && window.SC.Widget) {
+              mountAndBind();
+              return;
+            }
+
+            const script = document.createElement('script');
+            script.src = 'https://w.soundcloud.com/player/api.js';
+            script.async = true;
+            script.onload = mountAndBind;
+            script.onerror = () => {
+              if (!settled) {
+                settled = true;
+                clearTimeout(timer);
+                scApiPromise = null;
+                reject(new Error('SC_LOAD_ERROR'));
+              }
+            };
+            document.body.appendChild(script);
+          });
+
+          return scApiPromise;
+        }
+
+        function bindSoundCloudEvents(widget) {
+          widget.bind(window.SC.Widget.Events.PLAY, () => {
+            if (activeEngine !== 'soundcloud') return;
+            clearScStartGuard();
+            state.isPlaying = true;
+            state.isBuffering = false;
+            state.brokenSkipCount = 0;
+            updateBufferingUI();
+            updatePlayerUI();
+
+            const tr = getCurrentTrack();
+            if (tr) {
+              if (tr.broken) { tr.broken = false; saveState(); renderAllLists(); }
+              updateMediaSession(tr);
+            }
+            if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
+
+            widget.getDuration((ms) => {
+              if (ms > 0) {
+                scDurationSec = ms / 1000;
+                $('time-total').textContent = formatTime(scDurationSec);
+                const cur = getCurrentTrack();
+                if (cur && !cur.duration) {
+                  cur.duration = Math.round(scDurationSec);
+                  saveState();
+                  renderAllLists();
+                }
+              }
+            });
+          });
+
+          widget.bind(window.SC.Widget.Events.PAUSE, () => {
+            if (activeEngine !== 'soundcloud') return;
+            state.isPlaying = false;
+            updatePlayerUI();
+            if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused';
+          });
+
+          widget.bind(window.SC.Widget.Events.PLAY_PROGRESS, (e) => {
+            if (activeEngine !== 'soundcloud' || isDraggingScrubber) return;
+            clearScStartGuard();
+            const posMs = e.currentPosition || 0;
+
+            // One-shot safe reset to 0:00 when switching to a different SoundCloud track
+            if (scPendingZeroReset) {
+              scPendingZeroReset = false;
+              if (posMs > 1500) {
+                try { widget.seekTo(0); } catch (err) {}
+                resetProgressUI();
+                return;
+              }
+            }
+
+            scCurrentSec = posMs / 1000;
+            const pct = Math.min(100, (e.relativePosition || 0) * 100);
+            $('scrubber-fill').style.width = `${pct}%`;
+            $('mini-progress-bar').style.width = `${pct}%`;
+            $('time-current').textContent = formatTime(scCurrentSec);
+          });
+
+          widget.bind(window.SC.Widget.Events.FINISH, () => {
+            if (activeEngine !== 'soundcloud') return;
+            playNextTrack(true);
+          });
+
+          widget.bind(window.SC.Widget.Events.ERROR, () => {
+            if (activeEngine !== 'soundcloud') return;
+            clearScStartGuard();
+            state.isBuffering = false;
+            state.isPlaying = false;
+            updateBufferingUI();
+            updatePlayerUI();
+            $('full-player').classList.add('open');
+            setScWidgetExpanded(true);
+            showToast(t('toastScBlocked'));
+          });
+        }
+
+        /* ============================================================
+           7. PLAYBACK CONTROLLER
+        ============================================================ */
+        function getCurrentTrack() {
+          return state.tracks.find((tr) => tr.id === state.currentTrackId) || null;
+        }
+
+        function getFilteredTracks() {
+          if (state.filter === 'favorites') return state.tracks.filter((tr) => tr.favorite);
+          if (state.filter === 'recent') {
+            return state.tracks.filter((tr) => tr.lastPlayed > 0).sort((a, b) => b.lastPlayed - a.lastPlayed);
+          }
+          return state.tracks;
+        }
+
+        function handleHtml5Error() {
+          state.isBuffering = false;
+          state.isPlaying = false;
+          updateBufferingUI();
+          updatePlayerUI();
+
+          const track = getCurrentTrack();
+          if (!track) return;
+
+          track.broken = true;
+          saveState();
+          renderAllLists();
+
+          const workingCount = state.tracks.filter((tr) => !tr.broken).length;
+          if (workingCount > 0 && state.brokenSkipCount < state.tracks.length) {
+            state.brokenSkipCount++;
+            showToast(t('toastBrokenSkip'));
+            setTimeout(() => playNextTrack(false), 1500);
+          } else {
+            showToast(t('toastBrokenStop'));
+          }
+        }
+
+        function playTrackById(id, autoPlay = true) {
+          const track = state.tracks.find((tr) => tr.id === id);
+          if (!track) return;
+
+          const cleanUrl = isSoundCloudUrl(track.url) ? normalizeSoundCloudUrl(track.url) : track.url;
+          if (cleanUrl !== track.url) track.url = cleanUrl;
+
+          const isSC = isSoundCloudUrl(cleanUrl);
+          const isDifferentTrack = lastLoadedTrackId !== id;
+          const isSame = !isDifferentTrack && state.currentTrackId === id && (
+            (isSC && activeEngine === 'soundcloud') ||
+            (!isSC && activeEngine === 'html5' && audio.src === resolvePlayableUrl(cleanUrl))
+          );
+
+          if (isDifferentTrack) {
+            lastLoadedTrackId = id;
+            resetProgressUI();
+          }
+
+          state.currentTrackId = id;
+          track.lastPlayed = Date.now();
+          saveState();
+
+          if (isSC) {
+            audio.pause();
+            activeEngine = 'soundcloud';
+            scPendingZeroReset = isDifferentTrack;
+            state.isBuffering = true;
+            state.isPlaying = false;
+            updateBufferingUI();
+            updatePlayerUI();
+
+            if (autoPlay) startScAutoplayGuard(id);
+
+            const hadWidget = !!scWidget;
+            ensureSoundCloudWidget(cleanUrl)
+              .then((widget) => {
+                if (state.currentTrackId !== id) return;
+                scDurationSec = track.duration || 0;
+                if (isDifferentTrack) resetProgressUI();
+                $('time-total').textContent = formatTime(scDurationSec);
+
+                if (hadWidget && scLoadedUrl !== cleanUrl) {
+                  scLoadedUrl = cleanUrl;
+                  widget.load(cleanUrl, {
+                    auto_play: autoPlay,
+                    visual: false,
+                    color: '#ffffff',
+                    hide_related: true,
+                    show_comments: false,
+                    show_user: true,
+                    show_reposts: false,
+                    show_teaser: false,
+                    callback: () => {
+                      if (autoPlay) {
+                        try { widget.play(); } catch (e) {}
+                      }
+                    },
+                  });
+                } else {
+                  if (autoPlay) {
+                    try { widget.play(); } catch (e) {}
+                  }
+                }
+                updateMediaSession(track);
+              })
+              .catch(() => {
+                clearScStartGuard();
+                state.isBuffering = false;
+                updateBufferingUI();
+                $('full-player').classList.add('open');
+                setScWidgetExpanded(true);
+                showToast(t('toastScBlocked'));
+              });
+            return;
+          }
+
+          // Native HTML5 Audio Engine
+          clearScStartGuard();
+          setScWidgetExpanded(false);
+          if (scWidget) {
+            try { scWidget.pause(); } catch (e) {}
+          }
+          activeEngine = 'html5';
+          scPendingZeroReset = false;
+
+          const playableSrc = resolvePlayableUrl(cleanUrl);
+          if (!isSame) {
+            state.isBuffering = true;
+            updateBufferingUI();
+            audio.src = playableSrc;
+            try { audio.currentTime = 0; } catch (e) {}
+          }
+
+          if (autoPlay) {
+            audio.play().then(() => {
+              state.isPlaying = true;
+              state.brokenSkipCount = 0;
+              if (track.broken) {
+                track.broken = false;
+                saveState();
+              }
+              updatePlayerUI();
+              updateMediaSession(track);
+            }).catch(() => {
+              state.isPlaying = false;
+              state.isBuffering = false;
+              updateBufferingUI();
+              updatePlayerUI();
+            });
+          } else {
+            updatePlayerUI();
+          }
+        }
+
+        function togglePlayPause() {
+          const track = getCurrentTrack();
+          if (!track) {
+            if (state.tracks.length > 0) playTrackById(state.tracks[0].id, true);
+            return;
+          }
+
+          if (isSoundCloudUrl(track.url)) {
+            const cleanUrl = normalizeSoundCloudUrl(track.url);
+            if (activeEngine !== 'soundcloud' || !scWidget || scLoadedUrl !== cleanUrl) {
+              playTrackById(track.id, true);
+              return;
+            }
+            if (state.isPlaying) {
+              try { scWidget.pause(); } catch (e) {}
+            } else {
+              startScAutoplayGuard(track.id);
+              try { scWidget.play(); } catch (e) {}
+            }
+            return;
+          }
+
+          const playableSrc = resolvePlayableUrl(track.url);
+          if (!audio.src || audio.src !== playableSrc) {
+            playTrackById(track.id, true);
+            return;
+          }
+          if (audio.paused) audio.play().catch(() => {});
+          else audio.pause();
+        }
+
+        function playNextTrack(fromAutoEnd = false) {
+          if (fromAutoEnd && state.repeat === 'one') {
+            if (activeEngine === 'soundcloud' && scWidget) {
+              scWidget.seekTo(0);
+              scWidget.play();
+            } else {
+              audio.currentTime = 0;
+              audio.play().catch(() => {});
+            }
+            return;
+          }
+
+          if (state.manualQueue.length > 0) {
+            const nextId = state.manualQueue.shift();
+            if (state.tracks.some((tr) => tr.id === nextId)) {
+              playTrackById(nextId, true);
+              return;
+            }
+          }
+
+          const list = getFilteredTracks().length > 0 ? getFilteredTracks() : state.tracks;
+          if (list.length === 0) return;
+
+          if (state.shuffle && list.length > 1) {
+            const pool = list.filter((tr) => tr.id !== state.currentTrackId && !tr.broken);
+            const candidates = pool.length > 0 ? pool : list.filter((tr) => tr.id !== state.currentTrackId);
+            const pick = candidates[Math.floor(Math.random() * candidates.length)];
+            if (pick) playTrackById(pick.id, true);
+            return;
+          }
+
+          const idx = list.findIndex((tr) => tr.id === state.currentTrackId);
+          let nextIdx = idx + 1;
+          if (nextIdx >= list.length) {
+            if (state.repeat === 'all' || !fromAutoEnd) {
+              nextIdx = 0;
+            } else {
+              state.isPlaying = false;
+              updatePlayerUI();
+              return;
+            }
+          }
+          playTrackById(list[nextIdx].id, true);
+        }
+
+        function playPrevTrack() {
+          const curTime = activeEngine === 'soundcloud' ? scCurrentSec : audio.currentTime;
+          if (curTime > 3) {
+            if (activeEngine === 'soundcloud' && scWidget) scWidget.seekTo(0);
+            else audio.currentTime = 0;
+            return;
+          }
+          const list = getFilteredTracks().length > 0 ? getFilteredTracks() : state.tracks;
+          if (list.length === 0) return;
+          const idx = list.findIndex((tr) => tr.id === state.currentTrackId);
+          const prevIdx = idx <= 0 ? list.length - 1 : idx - 1;
+          playTrackById(list[prevIdx].id, true);
+        }
+
+        function updateMediaSession(track) {
+          if (!('mediaSession' in navigator) || !track) return;
+          try {
+            navigator.mediaSession.metadata = new MediaMetadata({
+              title: track.title,
+              artist: track.artist || t('unknownArtist'),
+              album: 'VOID',
+              artwork: track.cover ? [{ src: track.cover, sizes: '512x512', type: 'image/jpeg' }] : [],
+            });
+            navigator.mediaSession.setActionHandler('play', () => {
+              if (activeEngine === 'soundcloud' && scWidget) scWidget.play();
+              else audio.play().catch(() => {});
+            });
+            navigator.mediaSession.setActionHandler('pause', () => {
+              if (activeEngine === 'soundcloud' && scWidget) scWidget.pause();
+              else audio.pause();
+            });
+            navigator.mediaSession.setActionHandler('previoustrack', () => playPrevTrack());
+            navigator.mediaSession.setActionHandler('nexttrack', () => playNextTrack(false));
+            navigator.mediaSession.setActionHandler('seekto', (details) => {
+              if (details.seekTime == null) return;
+              if (activeEngine === 'soundcloud' && scWidget) scWidget.seekTo(details.seekTime * 1000);
+              else if (isFinite(audio.duration)) audio.currentTime = details.seekTime;
+            });
+          } catch (e) {}
+        }
+
+        // Native HTML5 Audio Listeners
+        audio.addEventListener('play', () => {
+          if (activeEngine !== 'html5') return;
+          state.isPlaying = true;
+          updatePlayerUI();
+          if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'playing';
+        });
+
+        audio.addEventListener('pause', () => {
+          if (activeEngine !== 'html5') return;
+          state.isPlaying = false;
+          updatePlayerUI();
+          if ('mediaSession' in navigator) navigator.mediaSession.playbackState = 'paused';
+        });
+
+        audio.addEventListener('waiting', () => {
+          if (activeEngine !== 'html5') return;
+          state.isBuffering = true;
+          updateBufferingUI();
+        });
+
+        audio.addEventListener('playing', () => {
+          if (activeEngine !== 'html5') return;
+          state.isBuffering = false;
+          updateBufferingUI();
+        });
+
+        audio.addEventListener('canplay', () => {
+          if (activeEngine !== 'html5') return;
+          state.isBuffering = false;
+          updateBufferingUI();
+        });
+
+        audio.addEventListener('loadedmetadata', () => {
+          if (activeEngine !== 'html5') return;
+          const track = getCurrentTrack();
+          if (track && isFinite(audio.duration) && audio.duration > 0) {
+            track.duration = Math.round(audio.duration);
+            saveState();
+            renderAllLists();
+          }
+          $('time-total').textContent = formatTime(audio.duration);
+        });
+
+        audio.addEventListener('timeupdate', () => {
+          if (activeEngine !== 'html5' || isDraggingScrubber) return;
+          const cur = audio.currentTime || 0;
+          const dur = audio.duration || 0;
+          const pct = dur > 0 ? Math.min(100, (cur / dur) * 100) : 0;
+          $('scrubber-fill').style.width = `${pct}%`;
+          $('mini-progress-bar').style.width = `${pct}%`;
+          $('time-current').textContent = formatTime(cur);
+          if (dur > 0) $('time-total').textContent = formatTime(dur);
+        });
+
+        audio.addEventListener('ended', () => {
+          if (activeEngine !== 'html5') return;
+          playNextTrack(true);
+        });
+
+        audio.addEventListener('error', () => {
+          if (activeEngine !== 'html5') return;
+          handleHtml5Error();
+        });
+
+        /* ============================================================
+           8. UI RENDERING
+        ============================================================ */
+        function applyTranslations() {
+          document.documentElement.lang = state.lang;
+          document.querySelectorAll('[data-i18n]').forEach((el) => {
+            el.textContent = t(el.dataset.i18n);
+          });
+          document.querySelectorAll('[data-i18n-placeholder]').forEach((el) => {
+            el.placeholder = t(el.dataset.i18nPlaceholder);
+          });
+
+          document.querySelectorAll('.lang-btn').forEach((btn) => {
+            const active = btn.dataset.lang === state.lang;
+            btn.className = `lang-btn pressable py-2.5 rounded-xl text-[13.5px] font-medium transition-all ${
+              active ? 'bg-[#F5F5F7] text-[#0B0B0C]' : 'text-[#8E8E93] hover:text-[#F5F5F7]'
+            }`;
+          });
+
+          updateSourceLabel();
+          renderAllLists();
+        }
+
+        function updateSourceLabel() {
+          const el = $('player-source-label');
+          if (state.filter === 'favorites') el.textContent = t('sourceFavorites');
+          else if (state.filter === 'recent') el.textContent = t('sourceRecent');
+          else el.textContent = t('sourceLibrary');
+        }
+
+        function createTrackRowHTML(track) {
+          const isCurrent = track.id === state.currentTrackId;
+          const dimClass = track.broken ? 'opacity-45' : '';
+          return `
+            <div data-track-id="${track.id}" class="track-row flex items-center gap-3.5 p-2 rounded-2xl transition-colors cursor-pointer ${isCurrent ? 'bg-white/[0.06]' : 'hover:bg-white/[0.035]'} ${dimClass}">
+              <div class="w-12 h-12 rounded-[12px] overflow-hidden shrink-0 bg-[#18181B] relative">
+                ${renderCoverHTML(track, 'text-[13px]')}
+                ${isCurrent && state.isPlaying ? `
+                  <div class="absolute inset-0 bg-black/45 flex items-center justify-center">
+                    <div class="flex items-end gap-[2.5px] h-3">
+                      <span class="w-[2.5px] h-full bg-[#F5F5F7] rounded-full animate-pulse"></span>
+                      <span class="w-[2.5px] h-2/3 bg-[#F5F5F7] rounded-full animate-pulse" style="animation-delay:0.15s"></span>
+                      <span class="w-[2.5px] h-4/5 bg-[#F5F5F7] rounded-full animate-pulse" style="animation-delay:0.3s"></span>
+                    </div>
+                  </div>` : ''}
+              </div>
+
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[14.5px] font-medium truncate text-[#F5F5F7]">${escapeHtml(track.title)}</span>
+                  ${track.broken ? `<svg class="text-amber-400/80 shrink-0" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"></path><line x1="12" y1="9" x2="12" y2="13"></line><line x1="12" y1="17" x2="12.01" y2="17"></line></svg>` : ''}
+                </div>
+                <div class="text-[12.5px] text-[#8E8E93] truncate mt-0.5">${escapeHtml(track.artist || t('unknownArtist'))}</div>
+              </div>
+
+              <div class="flex items-center gap-1 shrink-0">
+                <span class="text-[12px] text-[#52525B] tabular-nums mr-1">${track.duration ? formatTime(track.duration) : '--:--'}</span>
+                <button type="button" data-menu-track="${track.id}" class="track-menu-btn pressable w-8 h-8 rounded-full flex items-center justify-center text-[#8E8E93] hover:text-[#F5F5F7] hover:bg-white/[0.08]" aria-label="Menu">
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="1"></circle><circle cx="19" cy="12" r="1"></circle><circle cx="5" cy="12" r="1"></circle></svg>
+                </button>
+              </div>
+            </div>`;
+        }
+
+        function renderLibrary() {
+          const listEl = $('library-track-list');
+          const emptyEl = $('library-empty');
+          const emptyTextEl = $('library-empty-text');
+
+          document.querySelectorAll('.filter-pill').forEach((pill) => {
+            const active = pill.dataset.filter === state.filter;
+            pill.className = `filter-pill pressable px-4 py-1.5 rounded-full text-[13px] font-medium transition-colors whitespace-nowrap ${
+              active ? 'bg-[#F5F5F7] text-[#0B0B0C]' : 'bg-[#18181B] text-[#8E8E93] hover:text-[#F5F5F7]'
+            }`;
+          });
+
+          const tracks = getFilteredTracks();
+          if (tracks.length === 0) {
+            listEl.innerHTML = '';
+            emptyEl.classList.remove('hidden');
+            if (state.filter === 'favorites') emptyTextEl.textContent = t('emptyFavorites');
+            else if (state.filter === 'recent') emptyTextEl.textContent = t('emptyRecent');
+            else emptyTextEl.textContent = t('emptyAll');
+          } else {
+            emptyEl.classList.add('hidden');
+            listEl.innerHTML = tracks.map(createTrackRowHTML).join('');
+          }
+        }
+
+        function renderSearch() {
+          const q = ($('search-input')?.value || '').trim().toLowerCase();
+          $('btn-clear-search').classList.toggle('hidden', q.length === 0);
+          const listEl = $('search-results-list');
+          const emptyEl = $('search-empty');
+
+          if (!q) {
+            listEl.innerHTML = '';
+            emptyEl.classList.remove('hidden');
+            emptyEl.textContent = t('searchPrompt');
+            return;
+          }
+
+          const matches = state.tracks.filter((tr) =>
+            (tr.title || '').toLowerCase().includes(q) ||
+            (tr.artist || '').toLowerCase().includes(q)
+          );
+
+          if (matches.length === 0) {
+            listEl.innerHTML = '';
+            emptyEl.classList.remove('hidden');
+            emptyEl.textContent = t('emptySearch');
+          } else {
+            emptyEl.classList.add('hidden');
+            listEl.innerHTML = matches.map(createTrackRowHTML).join('');
+          }
+        }
+
+        function renderAllLists() {
+          renderLibrary();
+          renderSearch();
+        }
+
+        function updateBufferingUI() {
+          $('scrubber-track').classList.toggle('buffering', state.isBuffering);
+        }
+
+        function updatePlayerUI() {
+          const track = getCurrentTrack();
+          const mini = $('mini-player');
+
+          if (!track) {
+            mini.classList.add('hidden');
+            return;
+          }
+
+          mini.classList.remove('hidden');
+          $('mini-cover').innerHTML = renderCoverHTML(track, 'text-[11px]');
+          $('mini-title').textContent = track.title;
+          $('mini-artist').textContent = track.artist || t('unknownArtist');
+          $('mini-play-btn').innerHTML = state.isPlaying ? PAUSE_SM : PLAY_SM;
+
+          const palette = getTrackPalette(track);
+          $('player-ambient').style.background = `radial-gradient(circle at 50% 22%, ${palette.glow} 0%, rgba(11,11,12,0) 68%)`;
+          $('full-cover-stage').innerHTML = renderCoverHTML(track, 'text-5xl');
+          $('full-cover-stage').classList.toggle('playing', state.isPlaying);
+          $('full-title').textContent = track.title;
+          $('full-artist').textContent = track.artist || t('unknownArtist');
+          $('btn-full-play').innerHTML = state.isPlaying ? PAUSE_LG : PLAY_LG;
+          $('btn-open-source').href = track.url.startsWith('http') ? track.url : '#';
+          $('btn-open-source').classList.toggle('opacity-35', !track.url.startsWith('http'));
+
+          // Show SC Player toggle only for SoundCloud tracks
+          const isSC = isSoundCloudUrl(track.url);
+          $('btn-toggle-sc-widget').classList.toggle('hidden', !isSC);
+          if (!isSC) setScWidgetExpanded(false);
+
+          $('btn-full-fav').innerHTML = track.favorite
+            ? `<svg width="22" height="22" viewBox="0 0 24 24" fill="#F5F5F7" stroke="#F5F5F7" stroke-width="1.9"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>`
+            : `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>`;
+
+          $('btn-shuffle').classList.toggle('text-[#F5F5F7]', state.shuffle);
+          $('btn-shuffle').classList.toggle('text-[#52525B]', !state.shuffle);
+
+          $('btn-repeat').classList.toggle('text-[#F5F5F7]', state.repeat !== 'off');
+          $('btn-repeat').classList.toggle('text-[#52525B]', state.repeat === 'off');
+          $('repeat-one-dot').classList.toggle('hidden', state.repeat !== 'one');
+
+          renderAllLists();
+        }
+
+        /* ============================================================
+           9. NAVIGATION
+        ============================================================ */
+        const TAB_ORDER = ['library', 'imports', 'search', 'settings'];
+
+        function switchTab(tab) {
+          state.activeTab = tab;
+          const idx = TAB_ORDER.indexOf(tab);
+          $('nav-pill').style.transform = `translateX(${idx * 100}%)`;
+
+          document.querySelectorAll('.tab-view').forEach((sec) => {
+            sec.classList.toggle('hidden', sec.id !== `view-${tab}`);
+          });
+
+          document.querySelectorAll('.nav-btn').forEach((btn) => {
+            const active = btn.dataset.tab === tab;
+            btn.classList.toggle('text-[#F5F5F7]', active);
+            btn.classList.toggle('text-[#8E8E93]', !active);
+          });
+
+          $('main-scroll').scrollTop = 0;
+          if (tab === 'search') renderSearch();
+        }
+
+        /* ============================================================
+           10. BOTTOM SHEETS (Track Menu, Add/Edit Form, Queue, Confirm)
+        ============================================================ */
+        function openSheet(html) {
+          $('sheet-content').innerHTML = html;
+          $('sheet-backdrop').classList.add('open');
+        }
+
+        function closeSheet() {
+          $('sheet-backdrop').classList.remove('open');
+        }
+
+        $('sheet-backdrop').addEventListener('click', (e) => {
+          if (e.target === $('sheet-backdrop')) closeSheet();
+        });
+
+        function openTrackMenu(trackId) {
+          const track = state.tracks.find((tr) => tr.id === trackId);
+          if (!track) return;
+
+          openSheet(`
+            <div class="flex items-center gap-3 pb-4 mb-2 border-b border-white/[0.08]">
+              <div class="w-11 h-11 rounded-[10px] overflow-hidden shrink-0">${renderCoverHTML(track, 'text-xs')}</div>
+              <div class="min-w-0">
+                <div class="text-[15px] font-semibold text-[#F5F5F7] truncate">${escapeHtml(track.title)}</div>
+                <div class="text-[12.5px] text-[#8E8E93] truncate">${escapeHtml(track.artist || t('unknownArtist'))}</div>
+              </div>
+            </div>
+            <div class="space-y-1">
+              <button type="button" data-action="play-next" class="sheet-action w-full px-3 py-3 rounded-xl flex items-center gap-3 text-[14.5px] text-[#F5F5F7] hover:bg-white/[0.06]">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><line x1="8" y1="6" x2="21" y2="6"></line><line x1="8" y1="12" x2="21" y2="12"></line><line x1="8" y1="18" x2="21" y2="18"></line><line x1="3" y1="6" x2="3.01" y2="6"></line></svg>
+                ${t('playNext')}
+              </button>
+              <button type="button" data-action="toggle-fav" class="sheet-action w-full px-3 py-3 rounded-xl flex items-center gap-3 text-[14.5px] text-[#F5F5F7] hover:bg-white/[0.06]">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="${track.favorite ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="1.8"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path></svg>
+                ${track.favorite ? t('removeFromFav') : t('addToFav')}
+              </button>
+              <button type="button" data-action="edit" class="sheet-action w-full px-3 py-3 rounded-xl flex items-center gap-3 text-[14.5px] text-[#F5F5F7] hover:bg-white/[0.06]">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"></path><path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"></path></svg>
+                ${t('editTrack')}
+              </button>
+              <button type="button" data-action="delete" class="sheet-action w-full px-3 py-3 rounded-xl flex items-center gap-3 text-[14.5px] text-red-400 hover:bg-red-500/10">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><polyline points="3 6 5 6 21 6"></polyline><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path></svg>
+                ${t('deleteTrack')}
+              </button>
+            </div>
+          `);
+
+          $('sheet-content').querySelectorAll('.sheet-action').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const action = btn.dataset.action;
+              if (action === 'play-next') {
+                state.manualQueue.unshift(track.id);
+                closeSheet();
+                showToast(t('toastAddedNext'));
+              } else if (action === 'toggle-fav') {
+                track.favorite = !track.favorite;
+                saveState();
+                updatePlayerUI();
+                closeSheet();
+              } else if (action === 'edit') {
+                openTrackFormSheet({ editTrack: track });
+              } else if (action === 'delete') {
+                state.tracks = state.tracks.filter((tr) => tr.id !== track.id);
+                if (state.currentTrackId === track.id) {
+                  audio.pause();
+                  if (scWidget) { try { scWidget.pause(); } catch (e) {} }
+                  state.currentTrackId = state.tracks[0]?.id ?? null;
+                  state.isPlaying = false;
+                }
+                saveState();
+                updatePlayerUI();
+                closeSheet();
+                showToast(t('toastTrackDeleted'));
+              }
+            });
+          });
+        }
+
+        function openTrackFormSheet({ prefillText = '', editTrack = null } = {}) {
+          const initial = editTrack
+            ? { url: editTrack.url, title: editTrack.title, artist: editTrack.artist, cover: editTrack.cover || '' }
+            : { ...extractSmartPaste(prefillText), cover: '' };
+
+          openSheet(`
+            <h3 class="text-[17px] font-semibold text-[#F5F5F7] mb-4">${editTrack ? t('editTrackTitle') : t('addTrackTitle')}</h3>
+            <form id="track-form" class="space-y-3.5">
+              <div>
+                <label class="block text-[12px] text-[#8E8E93] mb-1">${t('urlLabel')} *</label>
+                <input id="form-url" type="text" required value="${escapeHtml(initial.url || prefillText)}" placeholder="https://soundcloud.com/... / .mp3" class="w-full bg-[#0B0B0C] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-[14px] text-[#F5F5F7] placeholder-[#52525B] focus:outline-none focus:border-white/30" />
+              </div>
+
+              <!-- Short SoundCloud Link Notice -->
+              <div id="short-sc-box" class="hidden rounded-xl bg-amber-500/10 border border-amber-400/20 p-3.5 space-y-2.5">
+                <div class="text-[13px] font-semibold text-amber-200">${t('shortLinkTitle')}</div>
+                <p class="text-[12px] leading-relaxed text-amber-100/75">${t('shortLinkDesc')}</p>
+                <a id="short-sc-open" href="#" target="_blank" rel="noopener noreferrer" class="pressable inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg bg-amber-200/15 text-[12.5px] font-medium text-amber-100 hover:bg-amber-200/25">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+                  ${t('openLinkBtn')}
+                </a>
+              </div>
+
+              <!-- oEmbed Status -->
+              <div id="oembed-box" class="hidden items-center gap-3 p-2.5 rounded-xl bg-white/[0.04] border border-white/[0.07]">
+                <img id="oembed-thumb" src="" alt="" class="hidden w-10 h-10 rounded-lg object-cover bg-[#18181B] shrink-0" />
+                <div id="oembed-status" class="text-[12px] text-[#8E8E93] truncate"></div>
+              </div>
+
+              <div>
+                <label class="block text-[12px] text-[#8E8E93] mb-1">${t('titleLabel')} *</label>
+                <input id="form-title" type="text" required value="${escapeHtml(initial.title)}" placeholder="Midnight Drive" class="w-full bg-[#0B0B0C] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-[14px] text-[#F5F5F7] placeholder-[#52525B] focus:outline-none focus:border-white/30" />
+              </div>
+              <div>
+                <label class="block text-[12px] text-[#8E8E93] mb-1">${t('artistLabel')}</label>
+                <input id="form-artist" type="text" value="${escapeHtml(initial.artist)}" placeholder="Nocturne" class="w-full bg-[#0B0B0C] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-[14px] text-[#F5F5F7] placeholder-[#52525B] focus:outline-none focus:border-white/30" />
+              </div>
+              <div>
+                <label class="block text-[12px] text-[#8E8E93] mb-1">${t('coverLabel')}</label>
+                <input id="form-cover" type="url" value="${escapeHtml(initial.cover)}" placeholder="https://.../cover.jpg" class="w-full bg-[#0B0B0C] border border-white/[0.1] rounded-xl px-3.5 py-2.5 text-[14px] text-[#F5F5F7] placeholder-[#52525B] focus:outline-none focus:border-white/30" />
+              </div>
+
+              <div class="flex gap-2.5 pt-2">
+                <button type="button" id="btn-cancel-form" class="pressable flex-1 py-3 rounded-xl bg-white/[0.06] text-[14px] font-medium text-[#8E8E93]">${t('cancel')}</button>
+                <button type="submit" id="btn-submit-form" class="pressable flex-1 py-3 rounded-xl bg-[#F5F5F7] text-[14px] font-semibold text-[#0B0B0C] disabled:opacity-40">${editTrack ? t('save') : t('add')}</button>
+              </div>
+            </form>
+          `);
+
+          const urlEl = $('form-url');
+          const titleEl = $('form-title');
+          const artistEl = $('form-artist');
+          const coverEl = $('form-cover');
+          const shortBox = $('short-sc-box');
+          const shortOpen = $('short-sc-open');
+          const oembedBox = $('oembed-box');
+          const oembedThumb = $('oembed-thumb');
+          const oembedStatus = $('oembed-status');
+          const submitBtn = $('btn-submit-form');
+          let lastOembedUrl = editTrack ? editTrack.url : '';
+
+          async function analyzeUrl() {
+            const parsed = extractSmartPaste(urlEl.value);
+            if (parsed.url && parsed.url !== urlEl.value.trim()) urlEl.value = parsed.url;
+            if (parsed.title && !titleEl.value.trim()) titleEl.value = parsed.title;
+            if (parsed.artist && !artistEl.value.trim()) artistEl.value = parsed.artist;
+
+            const currentUrl = parsed.url || urlEl.value.trim();
+
+            if (isShortSoundCloudUrl(currentUrl)) {
+              shortBox.classList.remove('hidden');
+              shortOpen.href = currentUrl;
+              oembedBox.classList.add('hidden');
+              oembedBox.classList.remove('flex');
+              submitBtn.disabled = true;
+              return;
+            }
+
+            shortBox.classList.add('hidden');
+            submitBtn.disabled = false;
+
+            if (isSoundCloudUrl(currentUrl) && currentUrl !== lastOembedUrl) {
+              lastOembedUrl = currentUrl;
+              oembedBox.classList.remove('hidden');
+              oembedBox.classList.add('flex');
+              oembedThumb.classList.add('hidden');
+              oembedStatus.textContent = t('oembedLoading');
+
+              try {
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 5000);
+                const res = await fetch(`https://soundcloud.com/oembed?format=json&url=${encodeURIComponent(currentUrl)}`, { signal: controller.signal });
+                clearTimeout(timeoutId);
+                if (!res.ok) throw new Error('oEmbed error');
+                const data = await res.json();
+
+                if (data.title) {
+                  const cleanTitle = data.author_name
+                    ? data.title.replace(new RegExp(`\\s+by\\s+${data.author_name.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'), '').trim()
+                    : data.title;
+                  titleEl.value = cleanTitle || data.title;
+                }
+                if (data.author_name) artistEl.value = data.author_name;
+                if (data.thumbnail_url) {
+                  coverEl.value = data.thumbnail_url;
+                  oembedThumb.src = data.thumbnail_url;
+                  oembedThumb.classList.remove('hidden');
+                }
+                oembedStatus.textContent = t('oembedLoaded');
+              } catch (e) {
+                oembedBox.classList.add('hidden');
+                oembedBox.classList.remove('flex');
+              }
+            }
+          }
+
+          urlEl.addEventListener('input', analyzeUrl);
+          urlEl.addEventListener('paste', () => setTimeout(analyzeUrl, 20));
+          analyzeUrl();
+
+          $('btn-cancel-form').addEventListener('click', closeSheet);
+          $('track-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const parsed = extractSmartPaste(urlEl.value);
+            const url = parsed.url || urlEl.value.trim();
+            const title = titleEl.value.trim();
+            const artist = artistEl.value.trim() || t('unknownArtist');
+            const cover = coverEl.value.trim();
+
+            if (!url || !title || isShortSoundCloudUrl(url)) return;
+
+            if (editTrack) {
+              editTrack.url = url;
+              editTrack.title = title;
+              editTrack.artist = artist;
+              editTrack.cover = cover;
+              editTrack.broken = false;
+              saveState();
+              updatePlayerUI();
+              closeSheet();
+              showToast(t('toastTrackUpdated'));
+            } else {
+              state.tracks.unshift({
+                id: 'tr-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                title,
+                artist,
+                cover,
+                url,
+                duration: 0,
+                favorite: false,
+                broken: false,
+                lastPlayed: 0,
+              });
+              saveState();
+              renderAllLists();
+              closeSheet();
+              $('smart-paste-input').value = '';
+              showToast(t('toastTrackAdded'));
+              switchTab('library');
+            }
+          });
+        }
+
+        function openQueueSheet() {
+          const list = getFilteredTracks().length > 0 ? getFilteredTracks() : state.tracks;
+          const curIdx = list.findIndex((tr) => tr.id === state.currentTrackId);
+          const upcoming = curIdx >= 0 ? list.slice(curIdx + 1) : list;
+          const manualTracks = state.manualQueue.map((id) => state.tracks.find((tr) => tr.id === id)).filter(Boolean);
+
+          const rowHtml = (tr) => `
+            <button type="button" data-q-play="${tr.id}" class="q-row w-full flex items-center gap-3 p-2 rounded-xl hover:bg-white/[0.06] text-left">
+              <div class="w-10 h-10 rounded-[10px] overflow-hidden shrink-0">${renderCoverHTML(tr, 'text-[11px]')}</div>
+              <div class="min-w-0 flex-1">
+                <div class="text-[14px] font-medium text-[#F5F5F7] truncate">${escapeHtml(tr.title)}</div>
+                <div class="text-[12px] text-[#8E8E93] truncate">${escapeHtml(tr.artist || t('unknownArtist'))}</div>
+              </div>
+            </button>`;
+
+          let body = `<h3 class="text-[17px] font-semibold text-[#F5F5F7] mb-4">${t('queueTitle')}</h3>`;
+          if (manualTracks.length === 0 && upcoming.length === 0) {
+            body += `<p class="py-8 text-center text-[13.5px] text-[#8E8E93]">${t('queueEmpty')}</p>`;
+          } else {
+            if (manualTracks.length > 0) {
+              body += `<div class="text-[11px] uppercase tracking-wider text-[#52525B] mb-1.5 px-2">${t('queueManual')}</div>`;
+              body += `<div class="space-y-1 mb-4">${manualTracks.map(rowHtml).join('')}</div>`;
+            }
+            if (upcoming.length > 0) {
+              body += `<div class="text-[11px] uppercase tracking-wider text-[#52525B] mb-1.5 px-2">${t('queueUpcoming')}</div>`;
+              body += `<div class="space-y-1">${upcoming.map(rowHtml).join('')}</div>`;
+            }
+          }
+
+          openSheet(body);
+          $('sheet-content').querySelectorAll('.q-row').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              playTrackById(btn.dataset.qPlay, true);
+              closeSheet();
+            });
+          });
+        }
+
+        function openConfirmClearSheet() {
+          openSheet(`
+            <h3 class="text-[17px] font-semibold text-[#F5F5F7] mb-2">${t('confirmClearTitle')}</h3>
+            <p class="text-[13.5px] text-[#8E8E93] mb-5">${t('confirmClearDesc')}</p>
+            <div class="flex gap-2.5">
+              <button type="button" id="btn-cancel-clear" class="pressable flex-1 py-3 rounded-xl bg-white/[0.06] text-[14px] font-medium text-[#8E8E93]">${t('cancel')}</button>
+              <button type="button" id="btn-confirm-clear" class="pressable flex-1 py-3 rounded-xl bg-red-500/90 text-[14px] font-semibold text-white">${t('confirmBtn')}</button>
+            </div>
+          `);
+          $('btn-cancel-clear').addEventListener('click', closeSheet);
+          $('btn-confirm-clear').addEventListener('click', () => {
+            clearScStartGuard();
+            audio.pause();
+            audio.src = '';
+            if (scWidget) { try { scWidget.pause(); } catch (e) {} }
+            state.tracks = [];
+            state.currentTrackId = null;
+            state.manualQueue = [];
+            state.isPlaying = false;
+            saveState();
+            updatePlayerUI();
+            closeSheet();
+            showToast(t('toastCleared'));
+          });
+        }
+
+        /* ============================================================
+           11. FILE IMPORT (.JSON / .M3U) & EXPORT
+        ============================================================ */
+        function exportLibraryJSON() {
+          const data = state.tracks.map(({ title, artist, cover, url }) => ({ title, artist, cover, url }));
+          const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+          const a = document.createElement('a');
+          a.href = URL.createObjectURL(blob);
+          a.download = 'tracks.json';
+          document.body.appendChild(a);
+          a.click();
+          document.body.removeChild(a);
+          URL.revokeObjectURL(a.href);
+          showToast(t('toastExported'));
+        }
+
+        function parseM3U(text) {
+          const lines = text.split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+          const imported = [];
+          let pendingMeta = null;
+
+          for (const line of lines) {
+            if (line.startsWith('#EXTINF:')) {
+              const idx = line.indexOf(',');
+              const rawName = idx >= 0 ? line.slice(idx + 1).trim() : '';
+              const parts = rawName.split(' - ');
+              pendingMeta = parts.length >= 2
+                ? { artist: parts[0].trim(), title: parts.slice(1).join(' - ').trim() }
+                : { artist: t('unknownArtist'), title: rawName || 'Untitled' };
+            } else if (!line.startsWith('#')) {
+              const cleanUrl = isSoundCloudUrl(line) ? normalizeSoundCloudUrl(line) : line;
+              const fallbackTitle = decodeURIComponent(cleanUrl.split('/').pop().split('?')[0] || 'Track').replace(/\.[^.]+$/, '');
+              imported.push({
+                id: 'tr-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                title: pendingMeta?.title || fallbackTitle,
+                artist: pendingMeta?.artist || t('unknownArtist'),
+                cover: '',
+                url: cleanUrl,
+                duration: 0,
+                favorite: false,
+                broken: false,
+                lastPlayed: 0,
+              });
+              pendingMeta = null;
+            }
+          }
+          return imported;
+        }
+
+        $('file-import-input').addEventListener('change', (e) => {
+          const file = e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = () => {
+            try {
+              const text = String(reader.result || '');
+              let imported = [];
+              if (file.name.toLowerCase().endsWith('.json')) {
+                const json = JSON.parse(text);
+                const arr = Array.isArray(json) ? json : (Array.isArray(json.tracks) ? json.tracks : []);
+                imported = arr.filter((item) => item && item.url).map((item) => {
+                  const rawUrl = String(item.url).trim();
+                  return {
+                    id: 'tr-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6),
+                    title: String(item.title || 'Untitled').trim(),
+                    artist: String(item.artist || t('unknownArtist')).trim(),
+                    cover: String(item.cover || '').trim(),
+                    url: isSoundCloudUrl(rawUrl) ? normalizeSoundCloudUrl(rawUrl) : rawUrl,
+                    duration: Number(item.duration) || 0,
+                    favorite: !!item.favorite,
+                    broken: false,
+                    lastPlayed: 0,
+                  };
+                });
+              } else {
+                imported = parseM3U(text);
+              }
+
+              if (imported.length === 0) {
+                showToast(t('toastImportError'));
+                return;
+              }
+              state.tracks = [...imported, ...state.tracks];
+              if (!state.currentTrackId) state.currentTrackId = state.tracks[0].id;
+              saveState();
+              updatePlayerUI();
+              showToast(t('toastImported', imported.length));
+              switchTab('library');
+            } catch (err) {
+              showToast(t('toastImportError'));
+            }
+          };
+          reader.readAsText(file);
+          e.target.value = '';
+        });
+
+        /* ============================================================
+           12. SCRUBBER INTERACTION
+        ============================================================ */
+        const scrubber = $('scrubber');
+
+        function seekFromClientX(clientX) {
+          const rect = scrubber.getBoundingClientRect();
+          const pct = Math.max(0, Math.min(1, (clientX - rect.left) / rect.width));
+          $('scrubber-fill').style.width = `${pct * 100}%`;
+          const totalDur = activeEngine === 'soundcloud' ? scDurationSec : audio.duration;
+          if (isFinite(totalDur) && totalDur > 0) {
+            $('time-current').textContent = formatTime(pct * totalDur);
+          }
+          return pct;
+        }
+
+        scrubber.addEventListener('pointerdown', (e) => {
+          isDraggingScrubber = true;
+          scrubber.classList.add('dragging');
+          scrubber.setPointerCapture(e.pointerId);
+          seekFromClientX(e.clientX);
+        });
+
+        scrubber.addEventListener('pointermove', (e) => {
+          if (!isDraggingScrubber) return;
+          seekFromClientX(e.clientX);
+        });
+
+        scrubber.addEventListener('pointerup', (e) => {
+          if (!isDraggingScrubber) return;
+          const pct = seekFromClientX(e.clientX);
+          if (activeEngine === 'soundcloud' && scWidget && scDurationSec > 0) {
+            scWidget.seekTo(pct * scDurationSec * 1000);
+          } else if (isFinite(audio.duration) && audio.duration > 0) {
+            audio.currentTime = pct * audio.duration;
+          }
+          isDraggingScrubber = false;
+          scrubber.classList.remove('dragging');
+        });
+
+        /* ============================================================
+           13. EVENT LISTENERS
+        ============================================================ */
+        document.querySelectorAll('.nav-btn').forEach((btn) => {
+          btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+        });
+
+        document.querySelectorAll('.filter-pill').forEach((pill) => {
+          pill.addEventListener('click', () => {
+            state.filter = pill.dataset.filter;
+            updateSourceLabel();
+            renderLibrary();
+          });
+        });
+
+        [$('library-track-list'), $('search-results-list')].forEach((container) => {
+          container.addEventListener('click', (e) => {
+            const menuBtn = e.target.closest('.track-menu-btn');
+            if (menuBtn) {
+              e.stopPropagation();
+              openTrackMenu(menuBtn.dataset.menuTrack);
+              return;
+            }
+            const row = e.target.closest('.track-row');
+            if (row) playTrackById(row.dataset.trackId, true);
+          });
+        });
+
+        $('btn-quick-import').addEventListener('click', () => openTrackFormSheet());
+        $('btn-smart-continue').addEventListener('click', () => {
+          openTrackFormSheet({ prefillText: $('smart-paste-input').value });
+        });
+        $('smart-paste-input').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            openTrackFormSheet({ prefillText: $('smart-paste-input').value });
+          }
+        });
+        $('btn-trigger-file-import').addEventListener('click', () => $('file-import-input').click());
+        $('btn-imports-export').addEventListener('click', exportLibraryJSON);
+
+        $('search-input').addEventListener('input', renderSearch);
+        $('btn-clear-search').addEventListener('click', () => {
+          $('search-input').value = '';
+          renderSearch();
+          $('search-input').focus();
+        });
+
+        document.querySelectorAll('.lang-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.lang = btn.dataset.lang;
+            saveState();
+            applyTranslations();
+          });
+        });
+
+        $('btn-settings-export').addEventListener('click', exportLibraryJSON);
+        $('btn-settings-reset-demo').addEventListener('click', () => {
+          state.tracks = DEMO_TRACKS.map((tr) => ({ ...tr }));
+          state.currentTrackId = state.tracks[0].id;
+          saveState();
+          updatePlayerUI();
+          showToast(t('toastResetDemo'));
+        });
+        $('btn-settings-clear').addEventListener('click', openConfirmClearSheet);
+
+        $('mini-player-tap').addEventListener('click', () => $('full-player').classList.add('open'));
+        $('mini-play-btn').addEventListener('click', (e) => {
+          e.stopPropagation();
+          togglePlayPause();
+        });
+        $('btn-close-player').addEventListener('click', () => $('full-player').classList.remove('open'));
+        $('btn-player-more').addEventListener('click', () => {
+          if (state.currentTrackId) openTrackMenu(state.currentTrackId);
+        });
+
+        $('btn-full-play').addEventListener('click', togglePlayPause);
+        $('btn-next').addEventListener('click', () => playNextTrack(false));
+        $('btn-prev').addEventListener('click', playPrevTrack);
+
+        $('btn-full-fav').addEventListener('click', () => {
+          const track = getCurrentTrack();
+          if (!track) return;
+          track.favorite = !track.favorite;
+          saveState();
+          updatePlayerUI();
+        });
+
+        $('btn-shuffle').addEventListener('click', () => {
+          state.shuffle = !state.shuffle;
+          saveState();
+          updatePlayerUI();
+        });
+
+        $('btn-repeat').addEventListener('click', () => {
+          const order = ['off', 'all', 'one'];
+          state.repeat = order[(order.indexOf(state.repeat) + 1) % order.length];
+          saveState();
+          updatePlayerUI();
+        });
+
+        $('btn-open-queue').addEventListener('click', openQueueSheet);
+        $('btn-toggle-sc-widget').addEventListener('click', () => {
+          setScWidgetExpanded(!state.scWidgetExpanded);
+        });
+
+        /* ============================================================
+           14. INITIALIZATION
+        ============================================================ */
+        loadState();
+        applyTranslations();
+        updatePlayerUI();
+        switchTab('library');
+      } catch (err) {
+        console.error('VOID init error:', err);
+      }
+    });
+  </script>
+</body>
+</html>
